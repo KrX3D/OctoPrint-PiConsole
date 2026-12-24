@@ -39,7 +39,7 @@ PREVIOUS_DEFAULTS = {
 
 
 def valid_id(script_id):
-    return bool(script_id) and SCRIPT_ID.match(script_id) is not None
+    return bool(script_id) and SCRIPT_ID.fullmatch(script_id) is not None
 
 
 def normalize(content):
@@ -66,6 +66,59 @@ def _sudo_need(value):
 def _hash_file(path):
     with io.open(path, "r", encoding="utf-8", errors="replace") as f:
         return hashlib.sha256(normalize(f.read()).encode("utf-8")).hexdigest()
+
+
+def _remove(path):
+    try:
+        os.remove(path)
+    except OSError:
+        pass
+
+
+def _has_capabilities():
+    """Other processes of the user can't read /proc/<pid>/fd of a process with extra capabilities."""
+    try:
+        with open("/proc/self/status") as f:
+            for line in f:
+                if line.startswith("CapPrm:"):
+                    return int(line.split()[1], 16) != 0
+    except (OSError, ValueError, IndexError):
+        pass
+    return True
+
+
+class PasswordFile(object):
+    """Path the askpass helper reads the sudo password from while a script runs.
+
+    Lives in memory, so the password can't be left on the SD card when OctoPrint or the Pi dies.
+    (Not /dev/shm: systemd-logind can delete the user's files there on SSH logout, mid-script.)
+    Falls back to a private file in ``folder``, which is emptied on startup.
+    """
+
+    def __init__(self, password, folder):
+        self._fd = self._file = None
+        data = (password + "\n").encode("utf-8")
+        if hasattr(os, "memfd_create") and not _has_capabilities():
+            try:
+                self._fd = os.memfd_create("piconsole")
+            except OSError:  # not supported by the kernel
+                pass
+        if self._fd is not None:
+            self.path = "/proc/{}/fd/{}".format(os.getpid(), self._fd)
+            os.write(self._fd, data)
+            return
+        fd, self._file = tempfile.mkstemp(prefix="pw-", dir=folder)
+        self.path = self._file
+        with io.open(fd, "wb") as f:
+            f.write(data)
+
+    def close(self):
+        if self._fd is not None:
+            os.close(self._fd)
+            self._fd = None
+        if self._file is not None:
+            _remove(self._file)
+            self._file = None
 
 
 def _session_members(sid):
@@ -230,16 +283,13 @@ class Job(object):
         env.update(extra_env)
 
         preamble = ""
-        self._pw_path = None
+        self._password = None
         if sudo.mode == ROOT:
             preamble = ROOT_PREAMBLE
         elif sudo.password is not None:
-            # the askpass helper reads the password from a private file deleted after the run
-            fd, self._pw_path = tempfile.mkstemp(prefix="pw-", dir=tmp_folder)
-            with io.open(fd, "w", encoding="utf-8") as f:
-                f.write(sudo.password + "\n")
             env["SUDO_ASKPASS"] = write_askpass(tmp_folder)
-            env["PICONSOLE_SUDO_PWFILE"] = self._pw_path
+            self._password = PasswordFile(sudo.password, tmp_folder)
+            env["PICONSOLE_SUDO_PWFILE"] = self._password.path
             preamble = SUDO_PREAMBLE
 
         # run a snapshot, bash reads scripts while executing and editing one mid-run breaks it
@@ -252,15 +302,19 @@ class Job(object):
         env["PICONSOLE_SCRIPT"] = script_id
         home = env.get("HOME") or os.path.expanduser("~")
 
-        self._proc = subprocess.Popen(
-            ["/bin/bash", self._tmp_path],
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            cwd=home,
-            env=env,
-            start_new_session=True,
-        )
+        try:
+            self._proc = subprocess.Popen(
+                ["/bin/bash", self._tmp_path],
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                cwd=home,
+                env=env,
+                start_new_session=True,
+            )
+        except OSError:
+            self._cleanup()
+            raise
         thread = threading.Thread(target=self._read_loop, name="piconsole-job-" + self.id)
         thread.daemon = True
         thread.start()
@@ -311,6 +365,11 @@ class Job(object):
             except OSError:
                 pass
 
+    def _cleanup(self):
+        _remove(self._tmp_path)
+        if self._password is not None:
+            self._password.close()
+
     def _read_loop(self):
         fd = self._proc.stdout.fileno()
         while True:
@@ -324,13 +383,7 @@ class Job(object):
         self._proc.stdout.close()
         self.exit_code = self._proc.wait()
         self.finished = time.time()
-        for path in (self._tmp_path, self._pw_path):
-            if path is None:
-                continue
-            try:
-                os.remove(path)
-            except OSError:
-                pass
+        self._cleanup()
 
         if self._killed:
             self.status = "killed"
@@ -353,8 +406,9 @@ class ScriptRunner(object):
         self._env = env or {}
         self._jobs = OrderedDict()
         self._lock = threading.Lock()
-        if not os.path.isdir(tmp_folder):
-            os.makedirs(tmp_folder)
+        # leftovers of runs cut off by a crash or power loss, before 0.2.5 including the sudo password
+        shutil.rmtree(tmp_folder, ignore_errors=True)
+        os.makedirs(tmp_folder, exist_ok=True)
 
     def start(self, script_id, name, content, owner, sudo):
         with self._lock:

@@ -12,7 +12,7 @@ from octoprint.access import ADMIN_GROUP
 from octoprint.access.permissions import Permissions
 from octoprint.util import RepeatedTimer
 
-from . import ssh
+from . import auth, ssh
 from .scripts import MAX_SCRIPT_SIZE, ScriptRunner, ScriptStore, valid_id
 from .sudo import Sudo, detect_mode
 from .terminal import TerminalManager
@@ -128,6 +128,11 @@ class PiConsolePlugin(
             )
         )
 
+    # ~~ Backup
+
+    def get_backup_excludes(self, excluded, *args, **kwargs):
+        return ["tmp"]
+
     # ~~ Permissions
 
     def get_additional_permissions(self, *args, **kwargs):
@@ -174,6 +179,14 @@ class PiConsolePlugin(
         if not any(self._can(key) for key in keys):
             flask.abort(403)
 
+    def _require_login(self, *keys, recent=False):
+        """Like ``_require``, but refuses API keys and optionally logins that are too old."""
+        self._require(*keys)
+        refused = auth.refusal(flask.session.get("login_mechanism"), recent)
+        if refused:
+            message, reason = refused
+            flask.abort(flask.make_response(flask.jsonify(error=message, reason=reason), 403))
+
     @staticmethod
     def _user():
         return current_user.get_name()
@@ -209,7 +222,7 @@ class PiConsolePlugin(
 
     @octoprint.plugin.BlueprintPlugin.route("/terminal/open", methods=["POST"])
     def terminal_open(self):
-        self._require("TERMINAL")
+        self._require_login("TERMINAL", recent=True)
         if not self._settings.get_boolean(["terminal_enabled"]):
             return _error("The terminal is disabled in the Pi Console settings", 403)
 
@@ -231,7 +244,7 @@ class PiConsolePlugin(
 
     @octoprint.plugin.BlueprintPlugin.route("/terminal/read", methods=["GET"])
     def terminal_read(self):
-        self._require("TERMINAL")
+        self._require_login("TERMINAL")
         session = self._terminals.get(self._user())
         if session is None:
             return flask.jsonify(id=None, alive=False)
@@ -246,7 +259,7 @@ class PiConsolePlugin(
 
     @octoprint.plugin.BlueprintPlugin.route("/terminal/write", methods=["POST"])
     def terminal_write(self):
-        self._require("TERMINAL")
+        self._require_login("TERMINAL")
         session = self._terminals.get(self._user())
         if session is None or not session.alive:
             return _error("No running terminal session", 409)
@@ -262,7 +275,7 @@ class PiConsolePlugin(
 
     @octoprint.plugin.BlueprintPlugin.route("/terminal/resize", methods=["POST"])
     def terminal_resize(self):
-        self._require("TERMINAL")
+        self._require_login("TERMINAL")
         session = self._terminals.get(self._user())
         if session is not None:
             data = self._json()
@@ -271,7 +284,7 @@ class PiConsolePlugin(
 
     @octoprint.plugin.BlueprintPlugin.route("/terminal/close", methods=["POST"])
     def terminal_close(self):
-        self._require("TERMINAL")
+        self._require_login("TERMINAL")
         session = self._terminals.close(self._user())
         if session is not None:
             self._logger.info("Terminal closed by user %s (pid %d)", session.owner, session.pid)
@@ -295,7 +308,7 @@ class PiConsolePlugin(
 
     @octoprint.plugin.BlueprintPlugin.route("/scripts/<script_id>", methods=["POST"])
     def script_save(self, script_id):
-        self._require("EDIT")
+        self._require_login("EDIT", recent=True)
         if not valid_id(script_id):
             return _error("Script names may only contain letters, digits, - and _ (max. 64)", 400)
         content = self._json().get("content")
@@ -310,7 +323,7 @@ class PiConsolePlugin(
 
     @octoprint.plugin.BlueprintPlugin.route("/scripts/<script_id>", methods=["DELETE"])
     def script_delete(self, script_id):
-        self._require("EDIT")
+        self._require_login("EDIT", recent=True)
         if not self._store.exists(script_id):
             return _error("Unknown script", 404)
         self._store.delete(script_id)
@@ -319,7 +332,7 @@ class PiConsolePlugin(
 
     @octoprint.plugin.BlueprintPlugin.route("/scripts/<script_id>/run", methods=["POST"])
     def script_run(self, script_id):
-        self._require("RUN")
+        self._require_login("RUN", recent=True)
         script = self._store.info(script_id)
         if script is None:
             return _error("Unknown script", 404)
@@ -338,7 +351,7 @@ class PiConsolePlugin(
 
     @octoprint.plugin.BlueprintPlugin.route("/defaults/restore", methods=["POST"])
     def defaults_restore(self):
-        self._require("EDIT")
+        self._require_login("EDIT", recent=True)
         self._store.restore_defaults()
         self._logger.info("Built-in scripts restored by user %s", self._user())
         return flask.jsonify(scripts=self._store.list())
@@ -347,7 +360,7 @@ class PiConsolePlugin(
 
     @octoprint.plugin.BlueprintPlugin.route("/ssh/overview", methods=["POST"])
     def ssh_overview(self):
-        self._require("SSH")
+        self._require_login("SSH")
         sudo, error = self._sudo(required=False)
         if error is not None:
             return error
@@ -355,7 +368,7 @@ class PiConsolePlugin(
 
     @octoprint.plugin.BlueprintPlugin.route("/ssh/service", methods=["POST"])
     def ssh_service(self):
-        self._require("SSH")
+        self._require_login("SSH", recent=True)
         sudo, error = self._sudo(required=True)
         if error is not None:
             return error
@@ -370,7 +383,7 @@ class PiConsolePlugin(
 
     @octoprint.plugin.BlueprintPlugin.route("/ssh/users/<name>/password", methods=["POST"])
     def ssh_password(self, name):
-        self._require("SSH")
+        self._require_login("SSH", recent=True)
         password = self._json().get("password")
         problem = ssh.validate_password(password)
         if problem:
@@ -387,7 +400,7 @@ class PiConsolePlugin(
 
     @octoprint.plugin.BlueprintPlugin.route("/ssh/users/<name>/access", methods=["POST"])
     def ssh_access(self, name):
-        self._require("SSH")
+        self._require_login("SSH", recent=True)
         sudo, error = self._sudo(required=True)
         if error is not None:
             return error
@@ -429,7 +442,7 @@ class PiConsolePlugin(
 
 
 __plugin_name__ = "Pi Console"
-__plugin_version__ = "0.2.4"
+__plugin_version__ = "0.2.5"
 __plugin_pythoncompat__ = ">=3.7,<4"
 
 
@@ -444,5 +457,6 @@ def __plugin_load__():
     __plugin_implementation__ = PiConsolePlugin()
     __plugin_hooks__ = {
         "octoprint.access.permissions": __plugin_implementation__.get_additional_permissions,
+        "octoprint.plugin.backup.additional_excludes": __plugin_implementation__.get_backup_excludes,
         "octoprint.plugin.softwareupdate.check_config": __plugin_implementation__.get_update_information,
     }

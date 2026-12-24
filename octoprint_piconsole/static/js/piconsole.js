@@ -90,7 +90,7 @@ $(function () {
     }
 
     function notifyError(title, xhr) {
-        new PNotify({title: title, text: _.escape(errorText(xhr)), type: "error", hide: true});
+        new PNotify({title: _.escape(title), text: _.escape(errorText(xhr)), type: "error", hide: true});
     }
 
     function PiConsoleViewModel(parameters) {
@@ -102,8 +102,51 @@ $(function () {
         self.settingsViewModel = parameters[3];
 
         self.api = OctoPrint.getBlueprintUrl("piconsole");
+        // passwords typed here can be read on the network then
+        self.insecureConnection = window.isSecureContext === false;
         self.textEdit = gettext("Edit");
         self.textView = gettext("View");
+
+        // Sends a request and repeats it after asking for the OctoPrint password if the server wants
+        // a recent login. "send" has to return a new request on every call.
+        self.withRecentLogin = function (send) {
+            var result = $.Deferred();
+            send()
+                .done(result.resolve)
+                .fail(function (xhr) {
+                    var reason = (xhr.responseJSON || {}).reason;
+                    if (reason !== "reauthenticate" || !self.loginState.showReauthenticationDialog) {
+                        result.reject(xhr);
+                        return;
+                    }
+                    // let a closing confirmation dialog finish its animation first
+                    setTimeout(function () {
+                        var wasActive = self.tabActive();
+                        self.loginState
+                            .showReauthenticationDialog()
+                            .done(function () {
+                                // OctoPrint selects the first tab after a login if ours is in the overflow
+                                // menu, and does so several times in a row: switch back when it is done
+                                setTimeout(function () {
+                                    if (wasActive && !self.tabActive()) {
+                                        $("#tabs a[href='#tab_plugin_piconsole']").tab("show");
+                                    }
+                                    send().done(result.resolve).fail(result.reject);
+                                }, 500);
+                            })
+                            .fail(function () {
+                                result.reject(xhr);
+                            });
+                    }, 400);
+                });
+            return result.promise();
+        };
+
+        self.postProtected = function (path, data) {
+            return self.withRecentLogin(function () {
+                return OctoPrint.postJson(self.api + path, data);
+            });
+        };
 
         // ~~ permissions & settings
 
@@ -227,7 +270,7 @@ $(function () {
             var printing = self.printerState.isPrinting() || self.printerState.isPaused();
             if (printing && script.block_while_printing) {
                 new PNotify({
-                    title: script.name,
+                    title: _.escape(script.name),
                     text: gettext("This script can't run while a print is active."),
                     type: "error",
                     hide: true
@@ -244,7 +287,7 @@ $(function () {
                 html += '<p class="text-error"><strong>' + gettext("A print is currently running.") + "</strong></p>";
             }
             showConfirmationDialog({
-                title: _.sprintf(gettext("Run %(name)s?"), {name: script.name}),
+                title: _.sprintf(gettext("Run %(name)s?"), {name: _.escape(script.name)}),
                 html: html,
                 question: gettext("Do you want to run this script now?"),
                 proceed: gettext("Run"),
@@ -266,7 +309,9 @@ $(function () {
                     "</p>",
                 proceed: gettext("Delete"),
                 onproceed: function () {
-                    OctoPrint.delete(self.api + "scripts/" + script.id)
+                    self.withRecentLogin(function () {
+                        return OctoPrint.delete(self.api + "scripts/" + script.id);
+                    })
                         .done(self.loadScripts)
                         .fail(function (xhr) {
                             notifyError(gettext("Could not delete the script"), xhr);
@@ -283,7 +328,7 @@ $(function () {
                 ),
                 proceed: gettext("Restore"),
                 onproceed: function () {
-                    OctoPrint.postJson(self.api + "defaults/restore", {})
+                    self.postProtected("defaults/restore", {})
                         .done(function (response) {
                             self.scripts(response.scripts);
                         })
@@ -359,7 +404,7 @@ $(function () {
             self.withSudo(need, function (password) {
                 var payload = _.extend({}, data);
                 if (password) payload.sudo_password = password;
-                OctoPrint.postJson(self.api + path, payload)
+                self.postProtected(path, payload)
                     .done(done)
                     .fail(function (xhr) {
                         var response = xhr.responseJSON || {};
@@ -504,7 +549,7 @@ $(function () {
             var sudoPassword = self.sudoPassword || self.pwSudo() || undefined;
             self.pwSaving(true);
             self.pwError("");
-            OctoPrint.postJson(self.api + "ssh/users/" + encodeURIComponent(self.pwUser()) + "/password", {
+            self.postProtected("ssh/users/" + encodeURIComponent(self.pwUser()) + "/password", {
                 password: self.pwNew(),
                 sudo_password: sudoPassword
             })
@@ -615,7 +660,7 @@ $(function () {
             var id = self.editId();
             var save = function () {
                 self.editSaving(true);
-                OctoPrint.postJson(self.api + "scripts/" + id, {content: self.editContent()})
+                self.postProtected("scripts/" + id, {content: self.editContent()})
                     .done(function () {
                         self.editDialog.modal("hide");
                         self.loadScripts();
@@ -869,7 +914,7 @@ $(function () {
             self.fitTerminal();
             self.stopTermPolling();
             self.termStatus("connecting");
-            OctoPrint.postJson(self.api + "terminal/open", {
+            self.postProtected("terminal/open", {
                 rows: self.term.rows,
                 cols: self.term.cols,
                 restart: !!restart

@@ -5,7 +5,7 @@ A shell for the machine OctoPrint runs on, right in the OctoPrint web UI, for wh
 - **Terminal**: a real interactive login shell (xterm.js + pty). `nano`, `top`, `passwd` and `sudo` work like over SSH. The session survives page reloads and is closed after an idle timeout.
 - **Scripts**: saved shell scripts you run with one click (plus a confirmation, if the script asks for one). Output streams live into the tab, the last 20 runs are kept and can be copied or downloaded as a text file.
 - **SSH tab**: start/stop the SSH server, list every user that can log in, set a user's password and block or allow single users for SSH.
-- **sudo with password**: if the OctoPrint user has no passwordless sudo, the UI asks for its password when something needs root. It stays in the browser tab's memory until the page is reloaded and is never stored or logged on the server.
+- **sudo with password**: if the OctoPrint user has no passwordless sudo, the UI asks for its password when something needs root. It stays in the browser tab's memory until the page is reloaded and is never logged. While a script runs, the server keeps it in memory only (on Python 3.7, or if OctoPrint has extra Linux capabilities, in a private file that is deleted after the run and on startup, and left out of backups).
 - **Built-in scripts**: Check SSH, Enable SSH, Check for updates, Install updates, System info, OctoPrint logs, Follow OctoPrint log (live), Check system files (damaged files, SD card errors, overclock, heat, power), Diagnose crashes (finds the library that makes programs crash).
 
 ## Install
@@ -24,6 +24,8 @@ Updates show up in OctoPrint's Software Update like for any other plugin. Every 
 
 - Four permissions: **Terminal**, **Run scripts**, **Edit scripts** and **SSH users**. All are marked dangerous and only the Admins group gets them by default. Change this under Settings > Access Control.
 - Every API call requires a logged-in user with the right permission and is CSRF protected.
+- Opening a terminal, running or changing scripts and changing anything in the SSH tab also needs a recent login: OctoPrint asks for your password again if the last time is too long ago (OctoPrint 1.10+, 5 minutes by default). API keys can't be used for these at all, only to list scripts and to read or stop runs. A terminal that is already open keeps working.
+- Use HTTPS, or only open OctoPrint in a network you trust. Over plain HTTP, the sudo password, new Linux passwords and everything typed in the terminal can be read by anyone who can listen in on the network. The password dialogs warn about it.
 - Terminal sessions belong to one user. Nobody else can read their output or type into them.
 - Opening and closing terminals, plus starting, stopping, saving and deleting scripts, are logged to `octoprint.log` with the user name.
 - The terminal can be switched off in the plugin settings. The scripts keep working.
