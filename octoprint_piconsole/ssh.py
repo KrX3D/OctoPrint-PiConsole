@@ -185,7 +185,15 @@ def _write_dropin(denied, sudo):
         "DenyUsers {}\n".format(" ".join(sorted(denied)))
     )
     _check(sudo.run(["mkdir", "-p", DROPIN_DIR]), "Creating " + DROPIN_DIR)
-    _check(sudo.run(["tee", DROPIN], input=content), "Writing " + DROPIN)
+    # written next to it and moved into place, so a full disk can't leave an empty or half written
+    # drop-in; sshd only includes *.conf and ignores the temporary name
+    temporary = DROPIN + ".tmp"
+    try:
+        _check(sudo.run(["tee", temporary], input=content), "Writing " + DROPIN)
+        _check(sudo.run(["mv", "-f", temporary, DROPIN]), "Writing " + DROPIN)
+    except SshError:
+        sudo.run(["rm", "-f", temporary])
+        raise
 
 
 def set_ssh_allowed(name, allowed, sudo):
@@ -207,11 +215,14 @@ def set_ssh_allowed(name, allowed, sudo):
     _write_dropin(after, sudo)
     try:
         check_sshd(sudo)
-    except SshError:
-        _write_dropin(before, sudo)
+        if _unit_state("is-active", SERVICE) == "active":
+            _check(sudo.run(["systemctl", "reload", SERVICE]), "Reloading SSH")
+    except SshError as e:
+        try:
+            _write_dropin(before, sudo)
+        except SshError as rollback:
+            raise SshError("{} - undoing the change failed too, check {}: {}".format(e, DROPIN, rollback))
         raise
-    if _unit_state("is-active", SERVICE) == "active":
-        _check(sudo.run(["systemctl", "reload", SERVICE]), "Reloading SSH")
 
 
 def set_service(enabled, sudo):

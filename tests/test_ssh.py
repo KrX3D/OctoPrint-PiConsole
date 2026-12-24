@@ -2,7 +2,7 @@
 """SSH user management: the sshd drop-in and chpasswd.
 
 A bug here can lock the user out of their Pi, so the root commands are faked and
-every call is checked. File commands (cat, tee, rm, mkdir) really run, but on a
+every call is checked. File commands (cat, tee, mv, rm, mkdir) really run, but on a
 temporary copy of /etc/ssh.
 """
 import collections
@@ -38,7 +38,7 @@ class FakeSudo(object):
         self.calls.append((args, input))
         if args[0] in self.fail:
             return 1, "", args[0] + " failed"
-        if args[0] in ("cat", "tee", "rm", "mkdir"):
+        if args[0] in ("cat", "tee", "mv", "rm", "mkdir"):
             proc = subprocess.run(
                 args, input=input, stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True
             )
@@ -124,10 +124,10 @@ def test_block_user_writes_dropin_validates_and_reloads(etc):
 
     assert dropin(tmp_path) == "# Managed by OctoPrint-PiConsole: users blocked from SSH login\nDenyUsers pi\n"
     commands = sudo.commands()
-    tee = commands.index(["tee", ssh.DROPIN])
+    written = commands.index(["mv", "-f", ssh.DROPIN + ".tmp", ssh.DROPIN])
     check = commands.index([ssh.SSHD, "-t"])
     reload_ = commands.index(["systemctl", "reload", ssh.SERVICE])
-    assert tee < check < reload_, "the config must be checked after writing and before reloading"
+    assert written < check < reload_, "the config must be checked after writing and before reloading"
 
 
 def test_block_second_user_keeps_first_sorted(etc):
@@ -184,6 +184,41 @@ def test_invalid_config_rollback_removes_new_dropin(etc):
 def test_failed_write_raises(etc):
     with pytest.raises(ssh.SshError, match="Writing"):
         ssh.set_ssh_allowed("pi", False, FakeSudo(fail={"tee"}))
+
+
+class FullDisk(FakeSudo):
+    """tee truncates its target before it notices that nothing can be written."""
+
+    def run(self, args, input=None, timeout=60):
+        if args[0] == "tee":
+            super(FullDisk, self).run(args, "")
+            return 1, "", "No space left on device"
+        return super(FullDisk, self).run(args, input, timeout)
+
+
+@pytest.mark.parametrize("sudo", [FullDisk(), FakeSudo(fail={"mv"})])
+def test_failed_write_keeps_existing_blocks(etc, sudo):
+    tmp_path, _ = etc
+    ssh.set_ssh_allowed("pi", False, FakeSudo())
+    before = dropin(tmp_path)
+    with pytest.raises(ssh.SshError, match="Writing"):
+        ssh.set_ssh_allowed("alice", False, sudo)
+    assert dropin(tmp_path) == before
+    assert [p.name for p in (tmp_path / "sshd_config.d").iterdir()] == ["piconsole.conf"]
+
+
+def test_failed_reload_is_rolled_back(etc):
+    tmp_path, _ = etc
+    ssh.set_ssh_allowed("pi", False, FakeSudo())
+    before = dropin(tmp_path)
+    with pytest.raises(ssh.SshError, match="Reloading"):
+        ssh.set_ssh_allowed("alice", False, FakeSudo(fail={"systemctl"}))
+    assert dropin(tmp_path) == before
+
+
+def test_failed_rollback_is_reported(etc):
+    with pytest.raises(ssh.SshError, match="invalid.*undoing the change failed"):
+        ssh.set_ssh_allowed("pi", False, FakeSudo(sshd_rc=1, fail={"rm"}))
 
 
 def test_block_refused_without_include(etc):
