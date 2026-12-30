@@ -10,6 +10,7 @@ The SSH and sudo code can lock the user out of their Pi, so treat `ssh.py` and `
 - New routes: `_require_login(..., recent=True)` if they change something or open a shell, `_require_login` if an API key must not use them, `_require` only for harmless ones (`tests/test_auth.py` checks this).
 - In the JS, escape names in `title` and `html` of dialogs and PNotify, both are inserted as HTML. Call `recent=True` routes through `withRecentLogin`/`postProtected`.
 - The sshd drop-in (`/etc/ssh/sshd_config.d/piconsole.conf`) is always checked with `sshd -t` after writing and rolled back if sshd rejects it. Never restart or reload sshd before that check.
+- Texts: `_()` in templates, `gettext()` in JS, `gettext("... %(name)s", name=...)` from `i18n.py` in Python. Add every text (also name and description of built-in scripts) to `translations/{de,en}/LC_MESSAGES/messages.po` (German uses "du"), then run `pybabel compile -d octoprint_piconsole/translations` and commit the `.mo` too: the release is tagged right on merge. `tests/test_translations.py` checks all of this.
 - Built-in scripts (`octoprint_piconsole/default_scripts/*.sh`): LF endings, `#!/bin/bash`, `@name` and `@description` headers. Every `sudo` call uses `sudo -n` and the script declares `# @sudo: true` or `optional` (exception list in `tests/test_script_headers.py`).
 - Scripts that change the system need `# @confirm: true`; updates also `# @block_while_printing: true`.
 
@@ -17,7 +18,7 @@ The SSH and sudo code can lock the user out of their Pi, so treat `ssh.py` and `
 `tests/` runs without OctoPrint installed (`conftest.py` loads only the helper modules). Root commands are faked; nothing touches the real `/etc/ssh`.
 
 ```
-python -m venv /tmp/venv && /tmp/venv/bin/pip install pytest
+python -m venv /tmp/venv && /tmp/venv/bin/pip install pytest babel jinja2
 /tmp/venv/bin/pytest -q tests
 ```
 

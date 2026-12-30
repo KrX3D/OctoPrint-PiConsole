@@ -7,6 +7,7 @@ A shell for the machine OctoPrint runs on, right in the OctoPrint web UI, for wh
 - **SSH tab**: start/stop the SSH server, list every user that can log in, set a user's password and block or allow single users for SSH.
 - **sudo with password**: if the OctoPrint user has no passwordless sudo, the UI asks for its password when something needs root. It stays in the browser tab's memory until the page is reloaded and is never logged. While a script runs, the server keeps it in memory only (on Python 3.7, or if OctoPrint has extra Linux capabilities, in a private file that is deleted after the run and on startup, and left out of backups).
 - **Built-in scripts**: Check SSH, Enable SSH, Check for updates, Install updates, System info, OctoPrint logs, Follow OctoPrint log (live), Check system files (damaged files, SD card errors, overclock, heat, power), Diagnose crashes (finds the library that makes programs crash).
+- **Languages**: English and German, following the language set in OctoPrint. The output of the scripts is English.
 
 ## Install
 

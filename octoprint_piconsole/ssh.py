@@ -7,6 +7,7 @@ import pwd
 import re
 import signal
 
+from .i18n import gettext
 from .sudo import run
 
 SSHD = "/usr/sbin/sshd"
@@ -41,8 +42,10 @@ def _check(result, what):
     rc, out, err = result
     if rc != 0:
         crash = _crash_signal(rc)
-        detail = err or out or ("crashed with {}".format(crash) if crash else "exit code {}".format(rc))
-        raise SshError("{} failed: {}".format(what, detail))
+        detail = err or out
+        if not detail:
+            detail = gettext("crashed with %(signal)s", signal=crash) if crash else gettext("exit code %(code)s", code=rc)
+        raise SshError(gettext("%(action)s failed: %(detail)s", action=what, detail=detail))
     return out
 
 
@@ -53,10 +56,13 @@ def check_sshd(sudo):
     crash = _crash_signal(rc)
     if crash:
         raise SshError(
-            "sshd crashes ({}) - its program files or libraries are damaged, usually by a failing SD card. "
-            "Run the 'Enable SSH' script, it reinstalls them, and 'Check system files' to see what else is damaged.".format(crash)
+            gettext(
+                "sshd crashes (%(signal)s) - its program files or libraries are damaged, usually by a failing SD card. "
+                "Run the 'Enable SSH' script, it reinstalls them, and 'Check system files' to see what else is damaged.",
+                signal=crash,
+            )
         )
-    raise SshError("The sshd configuration is invalid: {}".format(err or out))
+    raise SshError(gettext("The sshd configuration is invalid: %(detail)s", detail=err or out))
 
 
 def _read_file(path, sudo):
@@ -154,16 +160,18 @@ def overview(sudo):
 
 def _require_user(name):
     if name not in [entry.pw_name for entry in login_users()]:
-        raise SshError("{} is not a login user".format(name))
+        raise SshError(gettext("%(name)s is not a login user", name=name))
 
 
 def validate_password(password):
     if not isinstance(password, str):
-        return "Invalid password"
+        return gettext("Invalid password")
     if not MIN_PASSWORD_LENGTH <= len(password) <= MAX_PASSWORD_LENGTH:
-        return "The password needs {} to {} characters".format(MIN_PASSWORD_LENGTH, MAX_PASSWORD_LENGTH)
+        return gettext(
+            "The password needs %(min)s to %(max)s characters", min=MIN_PASSWORD_LENGTH, max=MAX_PASSWORD_LENGTH
+        )
     if any(c in password for c in "\r\n\0"):
-        return "The password must not contain line breaks"
+        return gettext("The password must not contain line breaks")
     return None
 
 
@@ -178,19 +186,19 @@ def set_password(name, password, sudo):
 
 def _write_dropin(denied, sudo):
     if not denied:
-        _check(sudo.run(["rm", "-f", DROPIN]), "Removing " + DROPIN)
+        _check(sudo.run(["rm", "-f", DROPIN]), gettext("Removing %(path)s", path=DROPIN))
         return
     content = (
         "# Managed by OctoPrint-PiConsole: users blocked from SSH login\n"
         "DenyUsers {}\n".format(" ".join(sorted(denied)))
     )
-    _check(sudo.run(["mkdir", "-p", DROPIN_DIR]), "Creating " + DROPIN_DIR)
+    _check(sudo.run(["mkdir", "-p", DROPIN_DIR]), gettext("Creating %(path)s", path=DROPIN_DIR))
     # written next to it and moved into place, so a full disk can't leave an empty or half written
     # drop-in; sshd only includes *.conf and ignores the temporary name
     temporary = DROPIN + ".tmp"
     try:
-        _check(sudo.run(["tee", temporary], input=content), "Writing " + DROPIN)
-        _check(sudo.run(["mv", "-f", temporary, DROPIN]), "Writing " + DROPIN)
+        _check(sudo.run(["tee", temporary], input=content), gettext("Writing %(path)s", path=DROPIN))
+        _check(sudo.run(["mv", "-f", temporary, DROPIN]), gettext("Writing %(path)s", path=DROPIN))
     except SshError:
         sudo.run(["rm", "-f", temporary])
         raise
@@ -200,7 +208,9 @@ def set_ssh_allowed(name, allowed, sudo):
     _require_user(name)
     if not include_supported(sudo):
         raise SshError(
-            "{} does not include sshd_config.d/*.conf, so users can't be blocked from here".format(SSHD_CONFIG)
+            gettext(
+                "%(path)s does not include sshd_config.d/*.conf, so users can't be blocked from here", path=SSHD_CONFIG
+            )
         )
 
     before = set(denied_users(sudo))
@@ -216,25 +226,32 @@ def set_ssh_allowed(name, allowed, sudo):
     try:
         check_sshd(sudo)
         if _unit_state("is-active", SERVICE) == "active":
-            _check(sudo.run(["systemctl", "reload", SERVICE]), "Reloading SSH")
+            _check(sudo.run(["systemctl", "reload", SERVICE]), gettext("Reloading SSH"))
     except SshError as e:
         try:
             _write_dropin(before, sudo)
         except SshError as rollback:
-            raise SshError("{} - undoing the change failed too, check {}: {}".format(e, DROPIN, rollback))
+            raise SshError(
+                gettext(
+                    "%(error)s - undoing the change failed too, check %(path)s: %(rollback)s",
+                    error=e,
+                    path=DROPIN,
+                    rollback=rollback,
+                )
+            )
         raise
 
 
 def set_service(enabled, sudo):
     if enabled:
         if not os.path.exists(SSHD):
-            raise SshError("openssh-server is not installed - run the 'Enable SSH' script, it installs it")
+            raise SshError(gettext("openssh-server is not installed - run the 'Enable SSH' script, it installs it"))
         # missing host keys are a common reason for sshd refusing to start on a Pi
-        _check(sudo.run([SSH_KEYGEN, "-A"]), "Creating host keys")
+        _check(sudo.run([SSH_KEYGEN, "-A"]), gettext("Creating host keys"))
         check_sshd(sudo)
-        _check(sudo.run(["systemctl", "enable", SERVICE]), "Enabling SSH")
-        _check(sudo.run(["systemctl", "restart", SERVICE]), "Starting SSH")
+        _check(sudo.run(["systemctl", "enable", SERVICE]), gettext("Enabling SSH"))
+        _check(sudo.run(["systemctl", "restart", SERVICE]), gettext("Starting SSH"))
     else:
         if run(["systemctl", "cat", SOCKET], timeout=10)[0] == 0:
-            _check(sudo.run(["systemctl", "disable", "--now", SOCKET]), "Disabling ssh.socket")
-        _check(sudo.run(["systemctl", "disable", "--now", SERVICE]), "Disabling SSH")
+            _check(sudo.run(["systemctl", "disable", "--now", SOCKET]), gettext("Disabling ssh.socket"))
+        _check(sudo.run(["systemctl", "disable", "--now", SERVICE]), gettext("Disabling SSH"))

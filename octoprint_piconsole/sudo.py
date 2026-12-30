@@ -5,6 +5,8 @@ import os
 import shutil
 import subprocess
 
+from .i18n import gettext
+
 ROOT = "root"  # OctoPrint runs as root, no sudo needed
 NOPASSWD = "nopasswd"  # passwordless sudo
 PASSWORD = "password"  # sudo asks for the user's password
@@ -78,17 +80,17 @@ class Sudo(object):
     def verify(self):
         """Returns ``None`` if sudo works, otherwise an error message."""
         if self.mode == NONE:
-            return "sudo is not installed"
+            return gettext("sudo is not installed")
         if not self.available:
-            return "sudo needs the password of user {}".format(_user())
+            return gettext("sudo needs the password of user %(name)s", name=_user())
         rc, out, err = self.run(["true"], timeout=15)
         if rc == 0:
             return None
         if "not in the sudoers" in err or "may not run sudo" in err:
-            return "User {} is not allowed to use sudo".format(_user())
+            return gettext("User %(name)s is not allowed to use sudo", name=_user())
         if self.password is not None:
-            return "Wrong sudo password"
-        return err or out or "sudo failed"
+            return gettext("Wrong sudo password")
+        return err or out or gettext("sudo failed")
 
 
 def _user():
