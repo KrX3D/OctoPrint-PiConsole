@@ -53,7 +53,7 @@
             <h4>{{ _('Output') }}</h4>
             <div class="piconsole-toolbar">
                 <select class="input-xlarge" data-bind="options: jobs, optionsText: jobLabel, optionsValue: 'id', value: selectedJobId, optionsCaption: '{{ _('No runs yet') }}'"></select>
-                <span class="label" data-bind="visible: selectedJob, text: selectedJob() ? selectedJob().status : '', css: jobStatusCss"></span>
+                <span class="label" data-bind="visible: selectedJob, text: jobStatusText(selectedJob()), css: jobStatusCss"></span>
                 <button class="btn btn-small btn-danger" data-bind="visible: selectedJob() && selectedJob().status === 'running', click: killSelectedJob">
                     <i class="fa fa-stop"></i> {{ _('Stop') }}
                 </button>
@@ -98,7 +98,7 @@
         <h4>{{ _('SSH server') }}</h4>
         <div class="piconsole-ssh-service">
             <span class="label" data-bind="css: service.running ? 'label-success' : 'label-important', text: service.running ? '{{ _('running') }}' : (service.active === 'failed' ? '{{ _('failed') }}' : '{{ _('stopped') }}')"></span>
-            <span class="muted">{{ _('start at boot:') }} <strong data-bind="text: service.enabled"></strong></span>
+            <span class="muted">{{ _('start at boot:') }} <strong data-bind="text: $root.bootText(service.enabled)"></strong></span>
             <span class="label label-important" data-bind="visible: !service.installed">{{ _('openssh-server not installed') }}</span>
             <span class="pull-right">
                 <button class="btn btn-small btn-success" data-bind="click: function() { $root.setSshService(true); }, disable: $root.sshBusy">

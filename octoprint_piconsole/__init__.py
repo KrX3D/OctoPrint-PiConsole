@@ -13,6 +13,7 @@ from octoprint.access.permissions import Permissions
 from octoprint.util import RepeatedTimer
 
 from . import auth, ssh
+from .i18n import gettext, localize_script
 from .scripts import MAX_SCRIPT_SIZE, ScriptRunner, ScriptStore, valid_id
 from .sudo import Sudo, detect_mode
 from .terminal import TerminalManager
@@ -224,11 +225,11 @@ class PiConsolePlugin(
     def terminal_open(self):
         self._require_login("TERMINAL", recent=True)
         if not self._settings.get_boolean(["terminal_enabled"]):
-            return _error("The terminal is disabled in the Pi Console settings", 403)
+            return _error(gettext("The terminal is disabled in the Pi Console settings"), 403)
 
         shell = self._settings.get(["shell"]) or "/bin/bash"
         if not os.path.isabs(shell) or not os.access(shell, os.X_OK):
-            return _error("Configured shell {} is not an executable".format(shell), 400)
+            return _error(gettext("Configured shell %(path)s is not an executable", path=shell), 400)
 
         data = self._json()
         session, created = self._terminals.open(
@@ -262,15 +263,15 @@ class PiConsolePlugin(
         self._require_login("TERMINAL")
         session = self._terminals.get(self._user())
         if session is None or not session.alive:
-            return _error("No running terminal session", 409)
+            return _error(gettext("No running terminal session"), 409)
 
         data = self._json().get("data", "")
         if not isinstance(data, str) or len(data) > MAX_INPUT_SIZE:
-            return _error("Invalid input", 400)
+            return _error(gettext("Invalid input"), 400)
         try:
             session.write(data.encode("utf-8"))
         except OSError as e:
-            return _error("Writing to the terminal failed: {}".format(e), 500)
+            return _error(gettext("Writing to the terminal failed: %(detail)s", detail=e), 500)
         return flask.jsonify(ok=True)
 
     @octoprint.plugin.BlueprintPlugin.route("/terminal/resize", methods=["POST"])
@@ -292,16 +293,19 @@ class PiConsolePlugin(
 
     # scripts
 
+    def _scripts(self):
+        return sorted(map(localize_script, self._store.list()), key=lambda s: s["name"].lower())
+
     @octoprint.plugin.BlueprintPlugin.route("/scripts", methods=["GET"])
     def scripts_list(self):
         self._require("RUN", "EDIT")
-        return flask.jsonify(scripts=self._store.list(), sudo_mode=detect_mode())
+        return flask.jsonify(scripts=self._scripts(), sudo_mode=detect_mode())
 
     @octoprint.plugin.BlueprintPlugin.route("/scripts/<script_id>", methods=["GET"])
     def script_get(self, script_id):
         self._require("RUN", "EDIT")
         if not self._store.exists(script_id):
-            return _error("Unknown script", 404)
+            return _error(gettext("Unknown script"), 404)
         result = self._store.info(script_id)
         result["content"] = self._store.read(script_id)
         return flask.jsonify(result)
@@ -310,12 +314,12 @@ class PiConsolePlugin(
     def script_save(self, script_id):
         self._require_login("EDIT", recent=True)
         if not valid_id(script_id):
-            return _error("Script names may only contain letters, digits, - and _ (max. 64)", 400)
+            return _error(gettext("Script names may only contain letters, digits, - and _ (max. 64)"), 400)
         content = self._json().get("content")
         if not isinstance(content, str) or not content.strip():
-            return _error("The script is empty", 400)
+            return _error(gettext("The script is empty"), 400)
         if len(content.encode("utf-8")) > MAX_SCRIPT_SIZE:
-            return _error("The script is too large", 400)
+            return _error(gettext("The script is too large"), 400)
 
         self._store.save(script_id, content)
         self._logger.info("Script %s saved by user %s", script_id, self._user())
@@ -325,7 +329,7 @@ class PiConsolePlugin(
     def script_delete(self, script_id):
         self._require_login("EDIT", recent=True)
         if not self._store.exists(script_id):
-            return _error("Unknown script", 404)
+            return _error(gettext("Unknown script"), 404)
         self._store.delete(script_id)
         self._logger.info("Script %s deleted by user %s", script_id, self._user())
         return flask.jsonify(ok=True)
@@ -333,11 +337,11 @@ class PiConsolePlugin(
     @octoprint.plugin.BlueprintPlugin.route("/scripts/<script_id>/run", methods=["POST"])
     def script_run(self, script_id):
         self._require_login("RUN", recent=True)
-        script = self._store.info(script_id)
+        script = localize_script(self._store.info(script_id))
         if script is None:
-            return _error("Unknown script", 404)
+            return _error(gettext("Unknown script"), 404)
         if script["block_while_printing"] and (self._printer.is_printing() or self._printer.is_paused()):
-            return _error("{} can't run while a print is active".format(script["name"]), 409)
+            return _error(gettext("%(name)s can't run while a print is active", name=script["name"]), 409)
 
         sudo, error = self._sudo(required=script["sudo"] == "required")
         if error is not None:
@@ -345,7 +349,7 @@ class PiConsolePlugin(
 
         job = self._runner.start(script_id, script["name"], self._store.read(script_id), self._user(), sudo)
         if job is None:
-            return _error("{} is already running".format(script["name"]), 409)
+            return _error(gettext("%(name)s is already running", name=script["name"]), 409)
         self._logger.info("Script %s started by user %s (job %s)", script_id, job.owner, job.id)
         return flask.jsonify(job.info())
 
@@ -354,7 +358,7 @@ class PiConsolePlugin(
         self._require_login("EDIT", recent=True)
         self._store.restore_defaults()
         self._logger.info("Built-in scripts restored by user %s", self._user())
-        return flask.jsonify(scripts=self._store.list())
+        return flask.jsonify(scripts=self._scripts())
 
     # ssh (all POST, the sudo password must not end up in URLs or access logs)
 
@@ -424,7 +428,7 @@ class PiConsolePlugin(
         self._require("RUN")
         job = self._runner.get(job_id)
         if job is None:
-            return _error("Unknown job", 404)
+            return _error(gettext("Unknown job"), 404)
         data, offset = job.read(flask.request.args.get("offset", type=int))
         result = job.info()
         result.update(data=base64.b64encode(data).decode("ascii"), offset=offset)
@@ -435,14 +439,14 @@ class PiConsolePlugin(
         self._require("RUN")
         job = self._runner.get(job_id)
         if job is None:
-            return _error("Unknown job", 404)
+            return _error(gettext("Unknown job"), 404)
         job.kill()
         self._logger.info("Job %s (%s) stopped by user %s", job.id, job.script, self._user())
         return flask.jsonify(job.info())
 
 
 __plugin_name__ = "Pi Console"
-__plugin_version__ = "0.2.5"
+__plugin_version__ = "0.3.0"
 __plugin_pythoncompat__ = ">=3.7,<4"
 
 

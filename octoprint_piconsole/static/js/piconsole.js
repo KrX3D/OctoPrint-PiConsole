@@ -515,6 +515,14 @@ $(function () {
             return "";
         };
 
+        // systemd has more states than these (masked, static, ...), they are shown as they are
+        self.bootText = function (state) {
+            if (state === "enabled") return gettext("enabled");
+            if (state === "disabled") return gettext("disabled");
+            if (state === "unknown") return gettext("unknown");
+            return state;
+        };
+
         // set password dialog
 
         self.passwordDialog = undefined;
@@ -729,9 +737,20 @@ $(function () {
             return job ? JOB_STATUS_CSS[job.status] || "" : "";
         });
 
+        var jobStatusTexts = {
+            running: gettext("running"),
+            success: gettext("success"),
+            failed: gettext("failed"),
+            killed: gettext("stopped")
+        };
+
+        self.jobStatusText = function (job) {
+            return job ? jobStatusTexts[job.status] || job.status : "";
+        };
+
         self.jobLabel = function (job) {
             var time = new Date(job.started * 1000).toLocaleTimeString();
-            return job.name + " - " + time + " (" + job.status + ")";
+            return job.name + " - " + time + " (" + self.jobStatusText(job) + ")";
         };
 
         self.outputTerm = null;

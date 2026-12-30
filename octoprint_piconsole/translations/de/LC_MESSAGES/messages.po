@@ -1,0 +1,602 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: OctoPrint-PiConsole\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "The terminal is disabled in the Pi Console settings"
+msgstr "Das Terminal ist in den Einstellungen von Pi Console deaktiviert"
+
+msgid "Configured shell %(path)s is not an executable"
+msgstr "Die eingestellte Shell %(path)s ist keine ausführbare Datei"
+
+msgid "No running terminal session"
+msgstr "Keine laufende Terminal-Sitzung"
+
+msgid "Invalid input"
+msgstr "Ungültige Eingabe"
+
+msgid "Writing to the terminal failed: %(detail)s"
+msgstr "Schreiben in das Terminal fehlgeschlagen: %(detail)s"
+
+msgid "Unknown script"
+msgstr "Unbekanntes Skript"
+
+msgid "Script names may only contain letters, digits, - and _ (max. 64)"
+msgstr "Skriptnamen dürfen nur Buchstaben ohne Umlaute, Ziffern, - und _ enthalten (max. 64)"
+
+msgid "The script is empty"
+msgstr "Das Skript ist leer"
+
+msgid "The script is too large"
+msgstr "Das Skript ist zu groß"
+
+msgid "%(name)s can't run while a print is active"
+msgstr "%(name)s kann während eines Drucks nicht ausgeführt werden"
+
+msgid "%(name)s is already running"
+msgstr "%(name)s läuft bereits"
+
+msgid "Unknown job"
+msgstr "Unbekannter Lauf"
+
+msgid "This is not available with an API key, log in with your password"
+msgstr "Das geht nicht mit einem API-Schlüssel, melde dich mit deinem Passwort an"
+
+msgid "Please enter your OctoPrint password again"
+msgstr "Bitte gib dein OctoPrint-Passwort erneut ein"
+
+msgid "crashed with %(signal)s"
+msgstr "abgestürzt mit %(signal)s"
+
+msgid "exit code %(code)s"
+msgstr "Exit-Code %(code)s"
+
+msgid "%(action)s failed: %(detail)s"
+msgstr "%(action)s fehlgeschlagen: %(detail)s"
+
+msgid "sshd crashes (%(signal)s) - its program files or libraries are damaged, usually by a failing SD card. Run the 'Enable SSH' script, it reinstalls them, and 'Check system files' to see what else is damaged."
+msgstr "sshd stürzt ab (%(signal)s) - seine Programmdateien oder Bibliotheken sind beschädigt, meist durch eine defekte SD-Karte. Führe das Skript „SSH aktivieren“ aus, es installiert sie neu, und „Systemdateien prüfen“, um zu sehen, was noch beschädigt ist."
+
+msgid "The sshd configuration is invalid: %(detail)s"
+msgstr "Die sshd-Konfiguration ist ungültig: %(detail)s"
+
+msgid "%(name)s is not a login user"
+msgstr "%(name)s ist kein Benutzer, der sich anmelden kann"
+
+msgid "Invalid password"
+msgstr "Ungültiges Passwort"
+
+msgid "The password needs %(min)s to %(max)s characters"
+msgstr "Das Passwort muss %(min)s bis %(max)s Zeichen lang sein"
+
+msgid "The password must not contain line breaks"
+msgstr "Das Passwort darf keine Zeilenumbrüche enthalten"
+
+msgid "Removing %(path)s"
+msgstr "Löschen von %(path)s"
+
+msgid "Creating %(path)s"
+msgstr "Anlegen von %(path)s"
+
+msgid "Writing %(path)s"
+msgstr "Schreiben von %(path)s"
+
+msgid "%(path)s does not include sshd_config.d/*.conf, so users can't be blocked from here"
+msgstr "%(path)s bindet sshd_config.d/*.conf nicht ein, daher können Benutzer hier nicht gesperrt werden"
+
+msgid "Reloading SSH"
+msgstr "Neuladen von SSH"
+
+msgid "%(error)s - undoing the change failed too, check %(path)s: %(rollback)s"
+msgstr "%(error)s - auch das Rückgängigmachen der Änderung ist fehlgeschlagen, prüfe %(path)s: %(rollback)s"
+
+msgid "openssh-server is not installed - run the 'Enable SSH' script, it installs it"
+msgstr "openssh-server ist nicht installiert - führe das Skript „SSH aktivieren“ aus, es installiert ihn"
+
+msgid "Creating host keys"
+msgstr "Erzeugen der Host-Schlüssel"
+
+msgid "Enabling SSH"
+msgstr "Aktivieren von SSH"
+
+msgid "Starting SSH"
+msgstr "Starten von SSH"
+
+msgid "Disabling ssh.socket"
+msgstr "Deaktivieren von ssh.socket"
+
+msgid "Disabling SSH"
+msgstr "Deaktivieren von SSH"
+
+msgid "sudo is not installed"
+msgstr "sudo ist nicht installiert"
+
+msgid "sudo needs the password of user %(name)s"
+msgstr "sudo benötigt das Passwort des Benutzers %(name)s"
+
+msgid "User %(name)s is not allowed to use sudo"
+msgstr "Der Benutzer %(name)s darf sudo nicht verwenden"
+
+msgid "Wrong sudo password"
+msgstr "Falsches sudo-Passwort"
+
+msgid "sudo failed"
+msgstr "sudo ist fehlgeschlagen"
+
+msgid "You don't have permission to do that."
+msgstr "Dafür hast du keine Berechtigung."
+
+msgid "Unknown error"
+msgstr "Unbekannter Fehler"
+
+msgid "Edit"
+msgstr "Bearbeiten"
+
+msgid "View"
+msgstr "Ansehen"
+
+msgid "Could not run %(name)s"
+msgstr "%(name)s konnte nicht ausgeführt werden"
+
+msgid "This script can't run while a print is active."
+msgstr "Dieses Skript kann während eines Drucks nicht ausgeführt werden."
+
+msgid "A print is currently running."
+msgstr "Gerade läuft ein Druck."
+
+msgid "Run %(name)s?"
+msgstr "%(name)s ausführen?"
+
+msgid "Do you want to run this script now?"
+msgstr "Möchtest du dieses Skript jetzt ausführen?"
+
+msgid "Run"
+msgstr "Ausführen"
+
+msgid "Delete script?"
+msgstr "Skript löschen?"
+
+msgid "%(name)s (%(id)s.sh) will be deleted."
+msgstr "%(name)s (%(id)s.sh) wird gelöscht."
+
+msgid "Delete"
+msgstr "Löschen"
+
+msgid "Could not delete the script"
+msgstr "Das Skript konnte nicht gelöscht werden"
+
+msgid "Restore built-in scripts?"
+msgstr "Mitgelieferte Skripte wiederherstellen?"
+
+msgid "All built-in scripts are reset to their original version and deleted ones come back. Your own scripts are not touched."
+msgstr "Alle mitgelieferten Skripte werden auf ihre Originalversion zurückgesetzt und gelöschte kommen zurück. Deine eigenen Skripte bleiben unverändert."
+
+msgid "Restore"
+msgstr "Wiederherstellen"
+
+msgid "Could not restore the built-in scripts"
+msgstr "Die mitgelieferten Skripte konnten nicht wiederhergestellt werden"
+
+msgid "Could not load the SSH overview"
+msgstr "Die SSH-Übersicht konnte nicht geladen werden"
+
+msgid "Restart the SSH server?"
+msgstr "SSH-Server neu starten?"
+
+msgid "Enable and start the SSH server?"
+msgstr "SSH-Server aktivieren und starten?"
+
+msgid "Stop and disable the SSH server?"
+msgstr "SSH-Server stoppen und deaktivieren?"
+
+msgid "Missing host keys are created, the configuration is checked and the SSH server is (re)started and enabled at boot."
+msgstr "Fehlende Host-Schlüssel werden erzeugt, die Konfiguration wird geprüft, und der SSH-Server wird (neu) gestartet und startet künftig beim Booten."
+
+msgid "Nobody can log in via SSH anymore until it is enabled again. Open SSH sessions stay connected."
+msgstr "Bis der SSH-Server wieder aktiviert wird, kann sich niemand mehr per SSH anmelden. Offene SSH-Sitzungen bleiben verbunden."
+
+msgid "Start"
+msgstr "Start"
+
+msgid "Stop"
+msgstr "Stoppen"
+
+msgid "Could not change the SSH server"
+msgstr "Der SSH-Server konnte nicht umgeschaltet werden"
+
+msgid "%(name)s will be able to log in via SSH again."
+msgstr "%(name)s kann sich dann wieder per SSH anmelden."
+
+msgid "%(name)s can't log in via SSH anymore. Open sessions stay connected."
+msgstr "%(name)s kann sich dann nicht mehr per SSH anmelden. Offene Sitzungen bleiben verbunden."
+
+msgid "This is the last user allowed to use SSH."
+msgstr "Das ist der letzte Benutzer, der SSH verwenden darf."
+
+msgid "Allow SSH?"
+msgstr "SSH erlauben?"
+
+msgid "Block SSH?"
+msgstr "SSH sperren?"
+
+msgid "Allow"
+msgstr "Erlauben"
+
+msgid "Block"
+msgstr "Sperren"
+
+msgid "Could not change SSH access"
+msgstr "Der SSH-Zugang konnte nicht geändert werden"
+
+msgid "password set"
+msgstr "Passwort gesetzt"
+
+msgid "password locked"
+msgstr "Passwort gesperrt"
+
+msgid "no password"
+msgstr "kein Passwort"
+
+msgid "password status unknown"
+msgstr "Passwortstatus unbekannt"
+
+msgid "enabled"
+msgstr "aktiviert"
+
+msgid "disabled"
+msgstr "deaktiviert"
+
+msgid "unknown"
+msgstr "unbekannt"
+
+msgid "At least 8 characters"
+msgstr "Mindestens 8 Zeichen"
+
+msgid "The passwords don't match"
+msgstr "Die Passwörter stimmen nicht überein"
+
+msgid "Password changed"
+msgstr "Passwort geändert"
+
+msgid "The password of %(name)s was changed."
+msgstr "Das Passwort von %(name)s wurde geändert."
+
+msgid "Copied"
+msgstr "Kopiert"
+
+msgid "The output is in the clipboard."
+msgstr "Die Ausgabe ist in der Zwischenablage."
+
+msgid "Copy failed"
+msgstr "Kopieren fehlgeschlagen"
+
+msgid "Use Download instead."
+msgstr "Verwende stattdessen „Download“."
+
+msgid "New script"
+msgstr "Neues Skript"
+
+msgid "Could not load the script"
+msgstr "Das Skript konnte nicht geladen werden"
+
+msgid "Could not save the script"
+msgstr "Das Skript konnte nicht gespeichert werden"
+
+msgid "Overwrite script?"
+msgstr "Skript überschreiben?"
+
+msgid "%(id)s.sh already exists and will be replaced."
+msgstr "%(id)s.sh existiert bereits und wird ersetzt."
+
+msgid "Overwrite"
+msgstr "Überschreiben"
+
+msgid "running"
+msgstr "läuft"
+
+msgid "success"
+msgstr "erfolgreich"
+
+msgid "failed"
+msgstr "fehlgeschlagen"
+
+msgid "stopped"
+msgstr "gestoppt"
+
+msgid "Could not stop the script"
+msgstr "Das Skript konnte nicht gestoppt werden"
+
+msgid "Not connected"
+msgstr "Nicht verbunden"
+
+msgid "Connecting..."
+msgstr "Verbinde..."
+
+msgid "Connected"
+msgstr "Verbunden"
+
+msgid "Session ended"
+msgstr "Sitzung beendet"
+
+msgid "Error"
+msgstr "Fehler"
+
+msgid "Could not open the terminal"
+msgstr "Das Terminal konnte nicht geöffnet werden"
+
+msgid "Close terminal session?"
+msgstr "Terminal-Sitzung beenden?"
+
+msgid "The shell and everything still running in it is stopped."
+msgstr "Die Shell und alles, was darin noch läuft, wird beendet."
+
+msgid "Close session"
+msgstr "Sitzung beenden"
+
+msgid "session closed - press Restart"
+msgstr "Sitzung beendet - „Neustart“ drücken"
+
+msgid "shell exited - press Restart"
+msgstr "Shell beendet - „Neustart“ drücken"
+
+msgid "sudo password"
+msgstr "sudo-Passwort"
+
+msgid "This needs root rights. Enter the Linux password of the user OctoPrint runs as."
+msgstr "Dafür sind Root-Rechte nötig. Gib das Linux-Passwort des Benutzers ein, unter dem OctoPrint läuft."
+
+msgid "This page is not using HTTPS. Anyone who can listen in on your network can read the password."
+msgstr "Diese Seite verwendet kein HTTPS. Jeder, der in deinem Netzwerk mithören kann, kann das Passwort lesen."
+
+msgid "Password"
+msgstr "Passwort"
+
+msgid "It is kept in this browser tab until you reload the page."
+msgstr "Es bleibt in diesem Browser-Tab gespeichert, bis du die Seite neu lädst."
+
+msgid "Cancel"
+msgstr "Abbruch"
+
+msgid "Run without sudo"
+msgstr "Ohne sudo ausführen"
+
+msgid "Continue"
+msgstr "Fortsetzen"
+
+msgid "Set password for"
+msgstr "Passwort setzen für"
+
+msgid "New password"
+msgstr "Neues Passwort"
+
+msgid "Repeat"
+msgstr "Wiederholen"
+
+msgid "Show passwords"
+msgstr "Passwörter anzeigen"
+
+msgid "Current password of the user OctoPrint runs as."
+msgstr "Aktuelles Passwort des Benutzers, unter dem OctoPrint läuft."
+
+msgid "This is the Linux login password used for SSH and sudo."
+msgstr "Das ist das Linux-Anmeldepasswort für SSH und sudo."
+
+msgid "Set password"
+msgstr "Passwort setzen"
+
+msgid "File name"
+msgstr "Dateiname"
+
+msgid "Only letters, digits, - and _"
+msgstr "Nur Buchstaben ohne Umlaute, Ziffern, - und _"
+
+msgid "Header lines control how the script shows up:"
+msgstr "Kopfzeilen steuern, wie das Skript angezeigt wird:"
+
+msgid "Scripts run with bash as the OctoPrint user without a terminal, so use"
+msgstr "Skripte laufen mit bash als OctoPrint-Benutzer ohne Terminal, verwende daher"
+
+msgid "for root commands."
+msgstr "für Root-Befehle."
+
+msgid "Close"
+msgstr "Schließen"
+
+msgid "Save"
+msgstr "Speichern"
+
+msgid "Pi Console"
+msgstr "Pi Console"
+
+msgid "Enable the interactive terminal"
+msgstr "Interaktives Terminal aktivieren"
+
+msgid "Scripts keep working when the terminal is disabled."
+msgstr "Skripte funktionieren auch bei deaktiviertem Terminal."
+
+msgid "Shell"
+msgstr "Shell"
+
+msgid "Absolute path, started as a login shell."
+msgstr "Absoluter Pfad, wird als Login-Shell gestartet."
+
+msgid "Idle timeout"
+msgstr "Leerlauf-Timeout"
+
+msgid "min"
+msgstr "Min"
+
+msgid "Closes a terminal nobody has looked at for this long. 0 keeps it open until OctoPrint restarts."
+msgstr "Schließt ein Terminal, das so lange niemand angesehen hat. Bei 0 bleibt es offen, bis OctoPrint neu startet."
+
+msgid "Font size"
+msgstr "Schriftgröße"
+
+msgid "Who may use the terminal, run or edit scripts is controlled by the \"Pi Console\" permissions under Settings > Access Control. By default only admins have them."
+msgstr "Wer das Terminal verwenden und Skripte ausführen oder bearbeiten darf, regeln die Berechtigungen von „Pi Console“ unter Einstellungen > Zugangsbeschränkung. Standardmäßig haben sie nur Admins."
+
+msgid "Your user has no Pi Console permissions. An admin can grant them under Settings > Access Control."
+msgstr "Dein Benutzer hat keine Berechtigungen für Pi Console. Ein Admin kann sie unter Einstellungen > Zugangsbeschränkung vergeben."
+
+msgid "Scripts"
+msgstr "Skripte"
+
+msgid "Terminal"
+msgstr "Terminal"
+
+msgid "SSH"
+msgstr "SSH"
+
+msgid "Upload .sh file"
+msgstr ".sh-Datei hochladen"
+
+msgid "Restore built-in scripts"
+msgstr "Mitgelieferte Skripte wiederherstellen"
+
+msgid "built-in"
+msgstr "mitgeliefert"
+
+msgid "not while printing"
+msgstr "nicht beim Drucken"
+
+msgid "No scripts yet."
+msgstr "Noch keine Skripte."
+
+msgid "Output"
+msgstr "Ausgabe"
+
+msgid "No runs yet"
+msgstr "Noch keine Läufe"
+
+msgid "Copy the whole output to the clipboard"
+msgstr "Die ganze Ausgabe in die Zwischenablage kopieren"
+
+msgid "Copy"
+msgstr "Kopieren"
+
+msgid "Save the output as a text file"
+msgstr "Die Ausgabe als Textdatei speichern"
+
+msgid "Download"
+msgstr "Download"
+
+msgid "Restart"
+msgstr "Neustart"
+
+msgid "The shell keeps running when you leave this tab and is closed after the idle timeout from the plugin settings."
+msgstr "Die Shell läuft weiter, wenn du diesen Tab verlässt, und wird nach dem Leerlauf-Timeout aus den Plugin-Einstellungen geschlossen."
+
+msgid "Loading..."
+msgstr "Lade..."
+
+msgid "Changing passwords and the SSH server needs root rights, and sudo asks for the password of the OctoPrint user."
+msgstr "Um Passwörter und den SSH-Server zu ändern, sind Root-Rechte nötig, und sudo fragt nach dem Passwort des OctoPrint-Benutzers."
+
+msgid "Enter sudo password"
+msgstr "sudo-Passwort eingeben"
+
+msgid "sudo is not installed, nothing can be changed from here."
+msgstr "sudo ist nicht installiert, hier kann nichts geändert werden."
+
+msgid "SSH server"
+msgstr "SSH-Server"
+
+msgid "start at boot:"
+msgstr "Start beim Booten:"
+
+msgid "openssh-server not installed"
+msgstr "openssh-server nicht installiert"
+
+msgid "Enable & start"
+msgstr "Aktivieren & starten"
+
+msgid "Stop & disable"
+msgstr "Stoppen & deaktivieren"
+
+msgid "Connect with:"
+msgstr "Verbinden mit:"
+
+msgid "Users that can log in"
+msgstr "Benutzer, die sich anmelden können"
+
+msgid "runs OctoPrint"
+msgstr "führt OctoPrint aus"
+
+msgid "SSH allowed"
+msgstr "SSH erlaubt"
+
+msgid "SSH blocked"
+msgstr "SSH gesperrt"
+
+msgid "This sshd_config has no Include for sshd_config.d"
+msgstr "Diese sshd_config hat kein Include für sshd_config.d"
+
+msgid "Block SSH"
+msgstr "SSH sperren"
+
+msgid "Allow SSH"
+msgstr "SSH erlauben"
+
+msgid "Blocked users are listed in"
+msgstr "Gesperrte Benutzer stehen in"
+
+msgid "Refresh"
+msgstr "Auffrischen"
+
+msgid "Check SSH"
+msgstr "SSH prüfen"
+
+msgid "Shows whether the SSH server is installed, enabled and listening, which users can log in and recent SSH log entries."
+msgstr "Zeigt, ob der SSH-Server installiert und aktiviert ist und auf Verbindungen wartet, welche Benutzer sich anmelden können und die letzten SSH-Logeinträge."
+
+msgid "Check system files"
+msgstr "Systemdateien prüfen"
+
+msgid "Finds the cause of random crashes or broken updates: damaged installed files, SD card errors, crashes in the kernel log, overclocking, heat and power problems. Takes a few minutes."
+msgstr "Findet die Ursache von zufälligen Abstürzen oder fehlerhaften Updates: beschädigte installierte Dateien, SD-Karten-Fehler, Abstürze im Kernel-Log, Übertaktung, Hitze- und Stromprobleme. Dauert ein paar Minuten."
+
+msgid "Check for updates"
+msgstr "Nach Updates suchen"
+
+msgid "Refreshes the package lists and shows which system packages can be upgraded. Installs nothing."
+msgstr "Aktualisiert die Paketlisten und zeigt, für welche Systempakete es Updates gibt. Installiert nichts."
+
+msgid "Diagnose crashes"
+msgstr "Abstürze untersuchen"
+
+msgid "Runs programs that typically crash on a damaged system (xz, sshd, modinfo, ...) and shows which library files they really load - finds libraries that don't come from a package (e.g. in /usr/local) or are damaged."
+msgstr "Startet Programme, die auf einem beschädigten System typischerweise abstürzen (xz, sshd, modinfo, ...), und zeigt, welche Bibliotheksdateien sie wirklich laden - findet Bibliotheken, die nicht aus einem Paket stammen (z. B. in /usr/local) oder beschädigt sind."
+
+msgid "Enable SSH"
+msgstr "SSH aktivieren"
+
+msgid "Installs the SSH server if missing, reinstalls it if it crashes (damaged files), regenerates missing host keys, then enables and (re)starts it."
+msgstr "Installiert den SSH-Server, falls er fehlt, installiert ihn neu, falls er abstürzt (beschädigte Dateien), erzeugt fehlende Host-Schlüssel, aktiviert ihn und startet ihn (neu)."
+
+msgid "Follow OctoPrint log (live)"
+msgstr "OctoPrint-Log verfolgen (live)"
+
+msgid "Shows the last 50 lines of octoprint.log and then every new line as it is written. Press Stop to end; it stops by itself after 30 minutes."
+msgstr "Zeigt die letzten 50 Zeilen von octoprint.log und danach jede neue Zeile, sobald sie geschrieben wird. Mit „Stoppen“ beenden; nach 30 Minuten endet es von selbst."
+
+msgid "OctoPrint logs"
+msgstr "OctoPrint-Logs"
+
+msgid "Diagnostics overview: all log files, recent errors with their tracebacks, the last lines of every current log and the OctoPrint service journal."
+msgstr "Diagnose-Übersicht: alle Logdateien, die letzten Fehler mit ihren Tracebacks, die letzten Zeilen jedes aktuellen Logs und das Journal des OctoPrint-Dienstes."
+
+msgid "Install updates"
+msgstr "Updates installieren"
+
+msgid "Installs all available system updates (apt full-upgrade) and removes unused packages. Can take a while."
+msgstr "Installiert alle verfügbaren System-Updates (apt full-upgrade) und entfernt nicht mehr benötigte Pakete. Kann eine Weile dauern."
+
+msgid "System info"
+msgstr "Systeminfo"
+
+msgid "Pi model, OS, uptime, CPU temperature, power/throttling warnings, disk and memory usage."
+msgstr "Pi-Modell, Betriebssystem, Laufzeit, CPU-Temperatur, Warnungen zu Stromversorgung/Drosselung, Speicherplatz und RAM-Nutzung."

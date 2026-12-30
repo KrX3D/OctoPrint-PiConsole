@@ -1,6 +1,8 @@
 # coding=utf-8
 from __future__ import absolute_import
 
+from .i18n import gettext
+
 try:
     from octoprint.server.util.flask import credentials_checked_recently
 except ImportError:  # OctoPrint before 1.10 has no reauthentication
@@ -19,7 +21,7 @@ def refusal(login_mechanism, need_recent_login, checked_recently=credentials_che
     OctoPrint counts API keys as recently checked, so they need their own check.
     """
     if login_mechanism == API_KEY:
-        return "This is not available with an API key, log in with your password", "api_key"
+        return gettext("This is not available with an API key, log in with your password"), "api_key"
     if need_recent_login and not checked_recently():
-        return "Please enter your OctoPrint password again", "reauthenticate"
+        return gettext("Please enter your OctoPrint password again"), "reauthenticate"
     return None

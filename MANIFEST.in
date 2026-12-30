@@ -3,3 +3,4 @@ include LICENSE
 recursive-include octoprint_piconsole/templates *
 recursive-include octoprint_piconsole/static *
 recursive-include octoprint_piconsole/default_scripts *
+recursive-include octoprint_piconsole/translations *
